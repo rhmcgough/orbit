@@ -36,23 +36,31 @@ function createPlaceCard(place) {
   const card = document.createElement("article");
   card.className = "place-card";
 
-  const title = document.createElement("h3");
-  title.textContent = place.name;
+  // top row: category tag on the left, rating on the right
+  const top = document.createElement("div");
+  top.className = "place-card-top";
 
-  const details = document.createElement("p");
-  const category = document.createElement("strong");
+  const category = document.createElement("span");
+  category.className = "chip";
   category.textContent = place.category;
-  details.append(category);
+  top.append(category);
 
   // places from the server don't have ratings yet
   if (place.rating != null) {
-    details.append(` · ★ ${place.rating}`);
+    const rating = document.createElement("span");
+    rating.className = "rating";
+    rating.textContent = `★ ${place.rating}`;
+    top.append(rating);
   }
 
-  card.append(title, details);
+  const title = document.createElement("h3");
+  title.textContent = place.name;
+
+  card.append(top, title);
 
   if (place.address) {
     const address = document.createElement("p");
+    address.className = "place-address";
     address.textContent = place.address;
     card.append(address);
   }
@@ -75,6 +83,7 @@ function displayPlaces(searchText = "") {
 
   if (places.length === 0) {
     const empty = document.createElement("p");
+    empty.className = "empty-state";
     empty.textContent = "No places yet. Be the first to add one!";
     placeList.replaceChildren(empty);
     return;
@@ -82,6 +91,7 @@ function displayPlaces(searchText = "") {
 
   if (matches.length === 0) {
     const none = document.createElement("p");
+    none.className = "empty-state";
     none.textContent = "No locations found.";
     placeList.replaceChildren(none);
     return;
@@ -191,6 +201,9 @@ async function displayAuthenticationStatus() {
     console.log("Could not reach the server to check login status.");
   }
 }
+
+loadPlaces();
+displayAuthenticationStatus();
 
 loadPlaces();
 displayAuthenticationStatus();
