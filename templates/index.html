@@ -7,6 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
@@ -43,13 +44,7 @@
       <div class="explore-layout">
         <div class="place-list" id="place-list"></div>
 
-        <div class="map-placeholder">
-          <h3>map here</h3>
-          <p>we will connect a map later</p>
-          <span class="pin pin-one">1</span>
-          <span class="pin pin-two">2</span>
-          <span class="pin pin-three">3</span>
-        </div>
+        <div class="map-placeholder" id="orbit-map" style="min-height: 440px; height: 100%; padding: 0; z-index: 1; overflow: hidden;"></div>
       </div>
     </section>
 
@@ -88,6 +83,8 @@
     <p>Orbit CPSC491 Project</p>
   </footer>
 
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script src="/static/script.js"></script>
+  <script src="/static/map.js"></script>
 </body>
 </html>

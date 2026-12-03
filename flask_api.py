@@ -207,22 +207,51 @@ def get_locations():
         rows = cur.fetchall()
         return jsonify([dict(row) for row in rows])
 
-@app.route('/api/locations', methods=['POST'])
+import json
+import urllib.parse
+import urllib.request
+import uuid
+from datetime import datetime, timezone
+
+def geocode_address(address):
+    if not address or not address.strip():
+        return 33.8704, -117.9242
+    try:
+        query = urllib.parse.urlencode({"q": address, "format": "json", "limit": 1})
+        url = f"https://nominatim.openstreetmap.org/search?{query}"
+        req = urllib.request.Request(url, headers={"User-Agent": "OrbitCPSC491App/1.0 (student-project)"})
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            results = json.loads(resp.read().decode("utf-8"))
+            if results:
+                return float(results[0]["lat"]), float(results[0]["lon"])
+    except Exception as e:
+        print(f"[Nominatim] Geocoding fallback triggered for {address}: {e}")
+    return 33.8704, -117.9242
+
+@app.route("/api/locations", methods=["POST"])
 def add_location():
     data = request.get_json() or {}
+    name = (data.get("name") or "").strip()
+    category = (data.get("category") or "").strip()
+    address = (data.get("address") or "").strip()
+    description = (data.get("description") or "").strip()
+    if not name or not category:
+        return jsonify({"error": "Name and category are required."}), 400
+    place_id = str(uuid.uuid4())
+    lat, lon = geocode_address(address)
+    created_at = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+    submitted_by = None
+    try:
+        from flask_login import current_user
+        if current_user.is_authenticated:
+            submitted_by = current_user.get_id()
+    except Exception:
+        pass
     with db() as conn:
         cur = conn.cursor()
-        cur.execute('''
-            INSERT INTO locations (name, category, address, description, status, created_at)
-            VALUES (?, ?, ?, ?, 'active', date('now'))
-        ''', (
-            data.get('name', 'Unknown'),
-            data.get('category', 'Uncategorized'),
-            data.get('address', ''),
-            data.get('description', '')
-        ))
+        cur.execute("INSERT INTO locations (id, submitted_by, name, category, address, description, latitude, longitude, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", (place_id, submitted_by, name, category, address, description, lat, lon, "active", created_at))
         conn.commit()
-    return jsonify({"message": "Location added successfully"}), 201
+    return jsonify({"message": "Location added successfully", "id": place_id, "name": name, "category": category, "address": address, "description": description, "latitude": lat, "longitude": lon}), 201
 
 if __name__ == '__main__':
     app.run(host=SERVER_IP, port=SERVER_PORT, debug=True)
