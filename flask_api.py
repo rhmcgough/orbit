@@ -71,6 +71,10 @@ def load_user(uid, ):
 def index():
   return render_template("index.html")
 
+@app.route("/about")
+def about():
+    return render_template("about.html")
+
 
 @app.route(REGISTER_PAGE, methods=["GET", "POST"])
 def register():

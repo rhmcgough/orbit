@@ -1,0 +1,204 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>About - Orbit</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+
+<body>
+
+  <header>
+    <h1>
+      <a class="logo" href="/">
+        <span class="logo-mark"></span>Orbit
+      </a>
+    </h1>
+
+    <nav>
+      <a href="/#explore">Explore</a>
+      <a href="/about">About</a>
+
+      <div class="auth-controls">
+        {% if current_user.is_authenticated %}
+          <span class="username-display">
+            Hello, {{ current_user.display_name }}
+          </span>
+          <a class="button-link" href="/logout">Log Out</a>
+        {% else %}
+          <a class="login-link" href="/login">Log In</a>
+          <a class="button-link" href="/register">Register</a>
+        {% endif %}
+      </div>
+    </nav>
+  </header>
+
+  <main>
+
+    <section class="intro">
+      <h2>About Orbit</h2>
+      <p>
+        Discover places. Build connections.
+        Find your community.
+      </p>
+    </section>
+
+    <section class="about-section">
+      <h2>What is Orbit?</h2>
+
+      <p>
+        Orbit is a map-based platform designed to help people
+        discover, share, and explore third places in their
+        local communities and beyond.
+      </p>
+
+      <p>
+        Whether you are looking for a quiet bookstore,
+        a local coffee shop, a community center, or an
+        outdoor space, Orbit helps you find places that
+        match your interests.
+      </p>
+    </section>
+
+    <section class="about-section">
+      <h2>What are third places?</h2>
+
+      <p>
+        Third places are social environments outside of
+        home and work where people can relax, socialize,
+        and build meaningful connections.
+      </p>
+
+      <div class="about-grid">
+
+        <article class="about-card">
+          <h3>First Place</h3>
+          <p>Your home and personal living space.</p>
+        </article>
+
+        <article class="about-card">
+          <h3>Second Place</h3>
+          <p>Your workplace or school.</p>
+        </article>
+
+        <article class="about-card third-place-card">
+          <h3>Third Place</h3>
+          <p>
+            Community spaces such as parks, libraries,
+            coffee shops, and bookstores.
+          </p>
+        </article>
+
+      </div>
+    </section>
+
+    <section class="about-section">
+      <h2>Our Mission</h2>
+
+      <p>
+        Our mission is to make it easier for individuals
+        to discover welcoming spaces, pursue their hobbies,
+        and connect with others through shared interests
+        and community engagement.
+      </p>
+    </section>
+
+    <section class="about-section">
+      <h2>How Orbit Works</h2>
+
+      <div class="about-grid">
+
+        <article class="about-card">
+          <h3>Discover</h3>
+          <p>
+            Search for third places by name or category.
+          </p>
+        </article>
+
+        <article class="about-card">
+          <h3>Explore</h3>
+          <p>
+            Use our interactive map to explore locations
+            and learn more about each place.
+          </p>
+        </article>
+
+        <article class="about-card">
+          <h3>Share</h3>
+          <p>
+            Submit new locations and help others
+            discover your favorite third places.
+          </p>
+        </article>
+
+      </div>
+    </section>
+
+    <section class="about-section">
+      <h2>Meet the Team</h2>
+
+      <p>
+        Orbit was developed as a collaborative
+        CPSC 491 group project.
+      </p>
+
+      <div class="team-grid">
+
+        <article class="about-card">
+          <h3>Joshua Larracas</h3>
+          <a href="https://github.com/jlarracas310"
+             target="_blank" rel="noopener noreferrer">
+            GitHub
+          </a>
+        </article>
+
+        <article class="about-card">
+          <h3>Monica Soliman</h3>
+          <a href="https://github.com/monica-ss1"
+             target="_blank" rel="noopener noreferrer">
+            GitHub
+          </a>
+        </article>
+
+        <article class="about-card">
+          <h3>Gilbert Cervantes</h3>
+          <a href="https://github.com/GilbertD23"
+             target="_blank" rel="noopener noreferrer">
+            GitHub
+          </a>
+        </article>
+
+        <article class="about-card">
+          <h3>Ryan McGough</h3>
+          <a href="https://github.com/rhmcgough"
+             target="_blank" rel="noopener noreferrer">
+            GitHub
+          </a>
+        </article>
+
+      </div>
+    </section>
+
+    <section class="about-cta">
+      <h2>Find your next third place</h2>
+      <p>Start exploring your community with Orbit.</p>
+      <a class="button-link" href="/#explore">
+        Start Exploring
+      </a>
+    </section>
+
+  </main>
+
+  <footer>
+    <p>Orbit CPSC491 Project</p>
+  </footer>
+
+</body>
+</html>
