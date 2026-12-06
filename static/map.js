@@ -19,16 +19,21 @@ async function syncMapPins() {
   if (!orbitMap || !orbitMarkers) return;
 
   try {
-    const res = await fetch("/api/locations", { credentials: "same-origin" });
-    if (!res.ok) return;
-    const allPlaces = await res.json();
+    // script.js sets window.orbitVisiblePlaces to whatever the list is showing
+    // (search + All Places / Bookmarks tab), so the pins match the list.
+    let visible = window.orbitVisiblePlaces;
+    if (!Array.isArray(visible)) {
+      const res = await fetch("/api/locations", { credentials: "same-origin" });
+      if (!res.ok) return;
+      const allPlaces = await res.json();
 
-    const searchEl = document.querySelector("#search");
-    const query = (searchEl ? searchEl.value : "").toLowerCase();
-    const visible = allPlaces.filter((p) =>
-      (p.name || "").toLowerCase().includes(query) ||
-      (p.category || "").toLowerCase().includes(query)
-    );
+      const searchEl = document.querySelector("#search");
+      const query = (searchEl ? searchEl.value : "").toLowerCase();
+      visible = allPlaces.filter((p) =>
+        (p.name || "").toLowerCase().includes(query) ||
+        (p.category || "").toLowerCase().includes(query)
+      );
+    }
 
     orbitMarkers.clearLayers();
     markerByName.clear();
@@ -83,6 +88,8 @@ document.addEventListener("DOMContentLoaded", () => {
     new MutationObserver(() => syncMapPins()).observe(placeList, { childList: true });
 
     placeList.addEventListener("click", (event) => {
+      // clicking the Bookmark button shouldn't move the map
+      if (event.target.closest("button")) return;
       const card = event.target.closest(".place-card");
       if (!card || !orbitMap) return;
       const heading = card.querySelector("h3");
