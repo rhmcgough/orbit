@@ -302,6 +302,8 @@ main {
   display: grid;
   grid-template-columns: 380px 1fr;
   gap: 24px;
+  /* fixed height so the map doesn't stretch when more places are added */
+  height: 600px;
 }
 
 
@@ -310,6 +312,9 @@ main {
   display: grid;
   gap: 14px;
   align-content: start;
+  /* the list scrolls inside the box instead of making the page longer */
+  overflow-y: auto;
+  padding: 4px 8px 4px 4px;
 }
 
 .place-card {
@@ -378,6 +383,123 @@ main {
   border-radius: var(--radius);
   color: var(--muted);
   text-align: center;
+}
+
+
+/* Tabs (All Places / Bookmarks) */
+.tabs {
+  display: inline-flex;
+  gap: 4px;
+  margin-bottom: 18px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.tab {
+  padding: 8px 16px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.tab:hover {
+  background: var(--primary-soft);
+  color: var(--primary);
+  box-shadow: none;
+}
+
+.tab.active {
+  background: var(--primary);
+  color: white;
+}
+
+
+/* Bookmark / RSVP buttons on cards */
+.card-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.small-button {
+  padding: 6px 14px;
+  font-size: 13px;
+}
+
+.small-button.saved {
+  background: var(--accent);
+  color: white;
+}
+
+.small-button.saved:hover {
+  background: #f0603d;
+  box-shadow: 0 6px 16px rgba(255, 122, 89, 0.3);
+}
+
+/* Events section */
+#events {
+  margin-top: 56px;
+}
+
+.event-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 14px;
+  /* events scroll inside the box once there are a lot of them */
+  max-height: 520px;
+  overflow-y: auto;
+  padding: 4px 8px 4px 4px;
+}
+
+.event-card {
+  padding: 18px 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
+}
+
+.event-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-hover);
+}
+
+.event-card h3 {
+  margin: 0 0 6px;
+  font-size: 18px;
+}
+
+.event-card p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.event-card .place-address {
+  margin-bottom: 6px;
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.event-card .event-host {
+  margin-top: 8px;
+  font-size: 13px;
+}
+
+.chip-accent {
+  background: var(--accent-soft);
+  color: #c2410c;
+}
+
+.going-count {
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
 }
 
 
@@ -625,6 +747,11 @@ footer {
 
   .explore-layout {
     grid-template-columns: 1fr;
+    height: auto;
+  }
+
+  .place-list {
+    max-height: 420px;
   }
 
   .map-placeholder {
