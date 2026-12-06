@@ -257,5 +257,10 @@ def add_location():
         conn.commit()
     return jsonify({"message": "Location added successfully", "id": place_id, "name": name, "category": category, "address": address, "description": description, "latitude": lat, "longitude": lon}), 201
 
+# Adds the JSON API in backend/api.py (reviews, bookmarks, events, RSVPs) under /api.
+from backend.api import api
+app.register_blueprint(api)
+
+
 if __name__ == '__main__':
     app.run(host=SERVER_IP, port=SERVER_PORT, debug=True)

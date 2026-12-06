@@ -98,11 +98,24 @@ SCHEMA_STATEMENTS = [
 
 
 
+# =====================================
+# get_connection()
+# 
+# A connection for backend/api.py
+# rows act like dicts, and foreign keys are on
+# SQLite turns them off for new connections, makes it so ON DELETE CASCADE works. 
+# =====================================
+def get_connection():
+    conn = sqlite3.connect("orbit.db")
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
+    return conn
+
 
 # =====================================
 # init_db()
 #
-# Initializes the database using the 
+# Initializs the database using the
 # schema statements above.
 # =====================================
 def init_db():
