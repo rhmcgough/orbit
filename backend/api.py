@@ -9,6 +9,8 @@
 
 import json
 import sqlite3
+import urllib.parse
+import urllib.request
 import uuid
 from datetime import datetime
 from functools import wraps
@@ -143,24 +145,50 @@ def get_location(location_id):
     return jsonify(location_to_dict(row))
 
 
+# Turns an address into (latitude, longitude) using OpenStreetMap
+# Returns None if the address can't be found or the service is unreachable
+def geocode_address(address):
+    query = urllib.parse.urlencode({"q": address, "format": "json", "limit": 1})
+    req = urllib.request.Request(f"https://nominatim.openstreetmap.org/search?{query}",
+                                 headers={"User-Agent": "OrbitCPSC491App/1.0 (student-project)"})
+    try:
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            results = json.loads(resp.read().decode("utf-8"))
+    except (OSError, ValueError):
+        return None
+    if not results:
+        return None
+    return float(results[0]["lat"]), float(results[0]["lon"])
+
+
+# Send latitude and longitude or an address to look them up from.
 @api.route("/locations", methods=["POST"])
 @login_required_json
 def add_location():
     data = get_json_object()
-    missing = [f for f in ("name", "category", "latitude", "longitude") if data.get(f) in (None, "")]
-    if missing:
-        return error("Missing required fields: " + ", ".join(missing), 400)
+    name = data.get("name").strip() if isinstance(data.get("name"), str) else ""
+    category = data.get("category")
+    if not name or not category:
+        return error("Name and category are required", 400)
 
-    try:
-        latitude = float(data["latitude"])
-        longitude = float(data["longitude"])
-    except (TypeError, ValueError):
-        return error("latitude and longitude must be numbers", 400)
+    if data.get("latitude") not in (None, "") and data.get("longitude") not in (None, ""):
+        try:
+            latitude = float(data["latitude"])
+            longitude = float(data["longitude"])
+        except (TypeError, ValueError):
+            return error("latitude and longitude must be numbers", 400)
+    elif data.get("address"):
+        coordinates = geocode_address(data["address"])
+        if coordinates is None:
+            return error("We couldn't find that address. Check it and try again.", 400)
+        latitude, longitude = coordinates
+    else:
+        return error("Send an address, or latitude and longitude", 400)
 
     location_id = str(uuid.uuid4())
     columns = ["id", "submitted_by", "name", "category", "latitude", "longitude",
                "hobby_tags", "atmosphere_tags"]
-    values = [location_id, current_user.id, data["name"], data["category"], latitude, longitude,
+    values = [location_id, current_user.id, name, category, latitude, longitude,
               json.dumps(data.get("hobby_tags", [])), json.dumps(data.get("atmosphere_tags", []))]
     for field in OPTIONAL_FIELDS:
         if field in data:
