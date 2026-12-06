@@ -174,9 +174,7 @@ def login():
           (uid, )
       )
       conn.commit()
-      return render_template("login.html", error="Successfully logged in.")
-      # TODO: Will update later to contain necessary redirect (waiting on team member to complete it.)
-      # return redirect(url_for("home"))
+      return redirect(url_for("index"))
 
     # Failed Password
     else: 
@@ -197,6 +195,24 @@ def login():
 def logout():
   logout_user()
   return redirect("/login")
+
+
+# =====================================
+# Session API
+#
+# static/script.js calls these to show "Hello, <name of user>" and a log out button.
+# =====================================
+@app.route("/api/auth/me")
+def auth_me():
+  if not current_user.is_authenticated:
+    return jsonify({"user": None})
+  return jsonify({"user": {"id": current_user.id, "username": current_user.display_name}})
+
+
+@app.route("/api/auth/logout", methods=["POST"])
+def auth_logout():
+  logout_user()
+  return "", 204
 
 
 # =====================================
