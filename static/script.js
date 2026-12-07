@@ -25,6 +25,8 @@ let places = [];
 
 // true when someone is logged in, and which places they bookmarked
 let currentUser = false;
+// the logged in user's id, used to only show Delete on events they hosted
+let currentUserId = "";
 let bookmarkedIds = new Set();
 
 // which tab is open in the explore section: "all" or "bookmarks"
@@ -357,6 +359,17 @@ function createEventCard(item) {
   rsvpButton.addEventListener("click", () => toggleRsvp(item));
 
   actions.append(rsvpButton);
+
+  // only the person who hosted the event can delete it
+  if (currentUserId && String(item.host_id) === currentUserId) {
+    const deleteButton = document.createElement("button");
+    deleteButton.type = "button";
+    deleteButton.className = "small-button danger";
+    deleteButton.textContent = "Delete";
+    deleteButton.addEventListener("click", () => deleteEvent(item));
+    actions.append(deleteButton);
+  }
+
   card.append(actions);
 
   return card;
@@ -381,6 +394,23 @@ async function loadEvents() {
   }
 
   displayEvents();
+}
+
+// deletes an event DELETE /api/events/<id> (the backend only allows the host)
+async function deleteEvent(item) {
+  if (!window.confirm(`Delete "${item.title}"? This can't be undone.`)) return;
+
+  try {
+    const response = await fetch(`/api/events/${encodeURIComponent(item.id)}`, {
+      method: "DELETE",
+      credentials: "same-origin"
+    });
+    if (!response.ok) throw new Error(`Server responded with ${response.status}`);
+
+    await loadEvents();
+  } catch (error) {
+    console.log("Could not delete event:", error);
+  }
 }
 
 // RSVP or cancel PUT/DELETE /api/events/<id>/rsvp
@@ -484,6 +514,7 @@ eventForm.addEventListener("submit", async (event) => {
 // Here we only read if someone is logged in (data-logged-in on <body>).
 function displayAuthenticationStatus() {
   currentUser = document.body.dataset.loggedIn === "true";
+  currentUserId = document.body.dataset.userId || "";
 
   if (!currentUser) {
     // logged out users see that they need to log in to add a place / host an event
