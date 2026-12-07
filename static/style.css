@@ -452,6 +452,80 @@ main {
   box-shadow: 0 6px 16px rgba(194, 52, 27, 0.25);
 }
 
+/* Reviews (under a place card) */
+.reviews-panel {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.place-card .review-summary {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.review {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bg);
+}
+
+.review-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+  font-size: 14px;
+}
+
+.review-stars {
+  color: #f5a623;
+  letter-spacing: 1px;
+}
+
+.review-date {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.review .card-actions {
+  margin-top: 8px;
+}
+
+.review-form {
+  gap: 8px;
+  font-size: 14px;
+}
+
+.review-form .card-actions {
+  margin-top: 0;
+}
+
+.star-picker {
+  display: flex;
+  gap: 2px;
+}
+
+.star,
+.star:hover {
+  padding: 0 2px;
+  background: transparent;
+  box-shadow: none;
+  color: #d6d2e0;
+  font-size: 26px;
+  line-height: 1;
+}
+
+.star.active,
+.star:hover {
+  color: #f5a623;
+}
+
+
 /* Events section */
 #events {
   margin-top: 56px;
