@@ -10,8 +10,9 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
   <link rel="stylesheet" href="/static/style.css">
 </head>
-<!-- data-logged-in tells script.js if someone is logged in -->
-<body data-logged-in="{{ 'true' if current_user.is_authenticated else 'false' }}">
+<!-- data-logged-in tells script.js if someone is logged in, data-user-id is their id (empty when logged out) -->
+<body data-logged-in="{{ 'true' if current_user.is_authenticated else 'false' }}"
+      data-user-id="{{ current_user.id if current_user.is_authenticated else '' }}">
   <header>
     <h1><a class="logo" href="/"><span class="logo-mark"></span>Orbit</a></h1>
     <nav>
