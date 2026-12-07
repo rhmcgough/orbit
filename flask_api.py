@@ -1,14 +1,16 @@
 # References:
 # https://www.geeksforgeeks.org/python/how-to-add-authentication-to-your-app-with-flask-login/
 # https://www.youtube.com/watch?v=3NEzo3CfbPg
+# https://werkzeug.palletsprojects.com/en/stable/utils/#module-werkzeug.security
 
 
 
+import os
 import sqlite3
-import hashlib
 import random
 from flask import Flask, render_template, request, url_for, session, redirect, jsonify
 from flask_login import LoginManager, UserMixin, login_user, logout_user, login_required, current_user
+from werkzeug.security import generate_password_hash, check_password_hash
 
 
 LOGIN_PAGE = '/login'
@@ -16,11 +18,18 @@ LOGOUT_PAGE = '/logout'
 REGISTER_PAGE = '/register'
 
 
-# TODO: These are placeholders, we can make something more secure later using environment files. 
+# Failed password lockouts
+MAX_FAILED_ATTEMPTS = 10
+LOCK_MINUTES = 15
+
+
 SERVER_IP = 'localhost'
 SERVER_PORT = 5150
 app = Flask(__name__)
-app.secret_key = 'secret_key'
+
+# The secret key signs login sessions. 
+# Set ORBIT_SECRET_KEY in .env on any shared or deployed server
+app.secret_key = os.environ.get("ORBIT_SECRET_KEY", "development-key-change-this")
 
 
 # Flask needs this stuff for individual user sessions. 
@@ -88,7 +97,7 @@ def register():
     display_name = request.form["username"].strip()
     password = request.form["password"]
 
-    password_hash = hashlib.sha256(password.encode()).hexdigest()
+    password_hash = generate_password_hash(password)
 
     uid = random.randint(1000000000, 9999999999)
 
@@ -121,8 +130,6 @@ def login():
   
   email_address = request.form.get("email", "").strip().lower()
   password = request.form.get("password", "")
-  
-  password_hash = hashlib.sha256(password.encode()).hexdigest()
 
 
   with db() as conn:
@@ -131,7 +138,8 @@ def login():
     # Query the databse to find if the user exists
     cur.execute(
         """
-        SELECT uid, email_address, password, failed_attempts, locked_until, display_name
+        SELECT uid, email_address, password, failed_attempts,
+               locked_until > datetime('now') AS locked, display_name
         FROM users
         WHERE email_address = ?
         """,
@@ -146,29 +154,21 @@ def login():
     if queried_user is None:
       return render_template("login.html", error="User not found")
     else:
-      uid, email_address, queried_password, failed_attempts, locked_until, display_name = queried_user
+      uid, email_address, queried_password, failed_attempts, locked, display_name = queried_user
 
 
-    if failed_attempts >= 10:
-      # TODO: This is temporary to ensure we don't lock outselves out. Remove this when there is a method of resetting an account. 
-      cur.execute(
-        """
-        UPDATE users
-        SET failed_attempts = 0
-        WHERE uid = ?
-        """,
-        (uid, )
-      )
-      return render_template("login.html", error="Too many failed attempts. TEMPORARY: Failed attempts reset to 0.")
+    # Locked accounts unlock by themselves once locked_until has passed.
+    if locked:
+      return render_template("login.html", error=f"Too many failed attempts. Try again in {LOCK_MINUTES} minutes.")
 
 
     # Check validity of the password
-    if queried_password == password_hash:
+    if check_password_hash(queried_password, password):
       login_user(User(queried_user))
       conn.execute(
           """
           UPDATE users
-          SET failed_attempts = 0
+          SET failed_attempts = 0, locked_until = NULL
           WHERE uid = ?
           """,
           (uid, )
@@ -176,8 +176,20 @@ def login():
       conn.commit()
       return redirect(url_for("index"))
 
-    # Failed Password
-    else: 
+    # Failed passwords, lock the account once the limit is reached.
+    elif failed_attempts + 1 >= MAX_FAILED_ATTEMPTS:
+      conn.execute(
+          """
+          UPDATE users
+          SET failed_attempts = 0, locked_until = datetime('now', ?)
+          WHERE uid = ?
+          """,
+          (f"+{LOCK_MINUTES} minutes", uid)
+          )
+      conn.commit()
+      return render_template("login.html", error=f"Too many failed login attempts. Try again in {LOCK_MINUTES} minutes.")
+
+    else:
       conn.execute(
           """
           UPDATE users
@@ -200,7 +212,7 @@ def logout():
 # =====================================
 # Session API
 #
-# static/script.js calls these to show "Hello, <name of user>" and a log out button.
+# static/script.js calls these to show "Hello, <name>" and the log out button.
 # =====================================
 @app.route("/api/auth/me")
 def auth_me():
@@ -215,65 +227,7 @@ def auth_logout():
   return "", 204
 
 
-# =====================================
-# Location API
-# =====================================
-
-@app.route('/api/locations', methods=['GET'])
-def get_locations():
-    with db() as conn:
-        cur = conn.cursor()
-        cur.execute("SELECT * FROM locations")
-        rows = cur.fetchall()
-        return jsonify([dict(row) for row in rows])
-
-import json
-import urllib.parse
-import urllib.request
-import uuid
-from datetime import datetime, timezone
-
-def geocode_address(address):
-    if not address or not address.strip():
-        return 33.8704, -117.9242
-    try:
-        query = urllib.parse.urlencode({"q": address, "format": "json", "limit": 1})
-        url = f"https://nominatim.openstreetmap.org/search?{query}"
-        req = urllib.request.Request(url, headers={"User-Agent": "OrbitCPSC491App/1.0 (student-project)"})
-        with urllib.request.urlopen(req, timeout=5) as resp:
-            results = json.loads(resp.read().decode("utf-8"))
-            if results:
-                return float(results[0]["lat"]), float(results[0]["lon"])
-    except Exception as e:
-        print(f"[Nominatim] Geocoding fallback triggered for {address}: {e}")
-    return 33.8704, -117.9242
-
-@app.route("/api/locations", methods=["POST"])
-def add_location():
-    data = request.get_json() or {}
-    name = (data.get("name") or "").strip()
-    category = (data.get("category") or "").strip()
-    address = (data.get("address") or "").strip()
-    description = (data.get("description") or "").strip()
-    if not name or not category:
-        return jsonify({"error": "Name and category are required."}), 400
-    place_id = str(uuid.uuid4())
-    lat, lon = geocode_address(address)
-    created_at = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
-    submitted_by = None
-    try:
-        from flask_login import current_user
-        if current_user.is_authenticated:
-            submitted_by = current_user.get_id()
-    except Exception:
-        pass
-    with db() as conn:
-        cur = conn.cursor()
-        cur.execute("INSERT INTO locations (id, submitted_by, name, category, address, description, latitude, longitude, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", (place_id, submitted_by, name, category, address, description, lat, lon, "active", created_at))
-        conn.commit()
-    return jsonify({"message": "Location added successfully", "id": place_id, "name": name, "category": category, "address": address, "description": description, "latitude": lat, "longitude": lon}), 201
-
-# Adds the JSON API in backend/api.py (reviews, bookmarks, events, RSVPs) under /api.
+# Adds the JSON API in backend/api.py (locations, reviews, bookmarks, events, RSVPs) under /api.
 from backend.api import api
 app.register_blueprint(api)
 
