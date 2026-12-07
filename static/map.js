@@ -88,8 +88,8 @@ document.addEventListener("DOMContentLoaded", () => {
     new MutationObserver(() => syncMapPins()).observe(placeList, { childList: true });
 
     placeList.addEventListener("click", (event) => {
-      // clicking the Bookmark button shouldn't move the map
-      if (event.target.closest("button")) return;
+      // clicking the card's buttons or using its reviews shouldn't move the map
+      if (event.target.closest("button, .reviews-panel")) return;
       const card = event.target.closest(".place-card");
       if (!card || !orbitMap) return;
       const heading = card.querySelector("h3");
