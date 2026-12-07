@@ -439,6 +439,19 @@ main {
   box-shadow: 0 6px 16px rgba(255, 122, 89, 0.3);
 }
 
+/* Delete button on events you hosted */
+.small-button.danger {
+  background: transparent;
+  color: var(--danger);
+  box-shadow: inset 0 0 0 1.5px var(--danger);
+}
+
+.small-button.danger:hover {
+  background: var(--danger);
+  color: white;
+  box-shadow: 0 6px 16px rgba(194, 52, 27, 0.25);
+}
+
 /* Events section */
 #events {
   margin-top: 56px;
