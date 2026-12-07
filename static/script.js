@@ -103,7 +103,7 @@ function createPlaceCard(place) {
     card.append(description);
   }
 
-  // bookmark button (sample places have no id, so they don't get one)
+  // bookmark + reviews buttons (sample places have no id, so they don't get these)
   if (place.id) {
     const actions = document.createElement("div");
     actions.className = "card-actions";
@@ -116,8 +116,32 @@ function createPlaceCard(place) {
     bookmarkButton.setAttribute("aria-pressed", String(isSaved));
     bookmarkButton.addEventListener("click", () => toggleBookmark(place.id));
 
-    actions.append(bookmarkButton);
+    // opens / closes the reviews under the card
+    const reviewsButton = document.createElement("button");
+    reviewsButton.type = "button";
+    reviewsButton.className = "small-button secondary";
+    reviewsButton.textContent = openReviews.has(place.id) ? "Hide Reviews" : "Reviews";
+    reviewsButton.setAttribute("aria-expanded", String(openReviews.has(place.id)));
+    reviewsButton.addEventListener("click", () => {
+      if (openReviews.has(place.id)) {
+        openReviews.delete(place.id);
+        card.querySelector(".reviews-panel").remove();
+        reviewsButton.textContent = "Reviews";
+      } else {
+        openReviews.add(place.id);
+        card.append(createReviewsPanel(place.id));
+        reviewsButton.textContent = "Hide Reviews";
+      }
+      reviewsButton.setAttribute("aria-expanded", String(openReviews.has(place.id)));
+    });
+
+    actions.append(bookmarkButton, reviewsButton);
     card.append(actions);
+
+    // keep the reviews open if the list gets redrawn (search, bookmark, tabs)
+    if (openReviews.has(place.id)) {
+      card.append(createReviewsPanel(place.id));
+    }
   }
 
   return card;
@@ -220,6 +244,8 @@ async function toggleBookmark(placeId) {
     console.log("Could not update bookmark:", error);
   }
 }
+
+// reviews are in reviews.js
 
 searchInput.addEventListener("input", () => displayPlaces(searchInput.value));
 
