@@ -1,5 +1,4 @@
 # api.py
-# JSON API routes: locations, reviews, bookmarks, events and RSVPs.
 #
 # References:
 # Flask JSON Formatting: https://flask.palletsprojects.com/en/2.3.x/api/#flask.json.jsonify
@@ -93,7 +92,10 @@ LOCATION_SELECT = """
 """
 
 # Optional fields a user can set when creating a location.
-OPTIONAL_FIELDS = ("address", "description", "hours", "price_level", "accessibility")
+OPTIONAL_FIELDS = ("address", "description", "hours", "price_level", "accessibility", "tips")
+
+# 200m currently (0.002)
+DUPLICATE_RADIUS_DEGREES = 0.002
 
 
 # Converts a locations row to a dict, turning the JSON tag columns into lists.
@@ -184,6 +186,18 @@ def add_location():
         latitude, longitude = coordinates
     else:
         return error("Send an address, or latitude and longitude", 400)
+
+    # Same name within about 200 m counts will be considered the same place.
+    with db() as conn:
+        existing = conn.execute(
+            """
+            SELECT id FROM locations
+            WHERE status = 'active' AND lower(name) = lower(?)
+              AND abs(latitude - ?) < ? AND abs(longitude - ?) < ?
+            """,
+            (name, latitude, DUPLICATE_RADIUS_DEGREES, longitude, DUPLICATE_RADIUS_DEGREES)).fetchone()
+    if existing:
+        return jsonify({"error": "This place is already on Orbit", "existing_id": existing["id"]}), 409
 
     location_id = str(uuid.uuid4())
     columns = ["id", "submitted_by", "name", "category", "latitude", "longitude",
@@ -413,6 +427,9 @@ def add_event():
     start_time = parse_time(data.get("start_time"))
     if start_time is None:
         return error("start_time must use an ISO 8601 date-time format without a time zone, ex. 2026-6-20T18:30", 400)
+
+    if start_time < datetime.now().isoformat(sep=" ", timespec="minutes"):
+        return error("start_time can't be in the past", 400)
     
     end_time = None
     if data.get("end_time") is not None:
@@ -470,3 +487,84 @@ def remove_rsvp(event_id):
                      (event_id, current_user.id))
   
     return "", 204
+
+
+# =====================================
+# Reports (one per user per item)
+# =====================================
+REPORT_TABLES = {"location": "locations", "review": "reviews", "event": "events"}
+
+# Flags a location, review or event
+@api.route("/reports", methods=["POST"])
+@login_required_json
+def add_report():
+    data = get_json_object()
+    target_type = data.get("target_type")
+    target_id = data.get("target_id")
+    reason = data.get("reason")
+
+    if target_type not in REPORT_TABLES:
+        return error("target_type must be location, review or event", 400)
+
+    if not isinstance(target_id, str):
+        return error("target_id is required", 400)
+
+    if not isinstance(reason, str) or not reason.strip():
+        return error("reason is required", 400)
+
+    with db() as conn:
+        if conn.execute(f"SELECT 1 FROM {REPORT_TABLES[target_type]} WHERE id = ?",
+                        (target_id,)).fetchone() is None:
+            return error("Not found", 404)
+        try:
+            conn.execute(
+                "INSERT INTO reports (id, reporter_id, target_type, target_id, reason) VALUES (?, ?, ?, ?, ?)",
+                (str(uuid.uuid4()), current_user.id, target_type, target_id, reason.strip()))
+        except sqlite3.IntegrityError:
+            return error("You have already reported this", 409)
+
+    return "", 201
+
+
+# =====================================
+# Profile
+# =====================================
+@api.route("/users/me", methods=["GET"])
+@login_required_json
+def get_profile():
+    with db() as conn:
+        row = conn.execute(
+            "SELECT uid, display_name, email_address, bio, interests, created_at FROM users WHERE uid = ?",
+            (current_user.id,)).fetchone()
+
+    profile = dict(row)
+    profile["interests"] = json.loads(profile["interests"] or "[]")
+    return jsonify(profile)
+
+
+# Send bio or interests (a list of strings)
+@api.route("/users/me", methods=["PATCH"])
+@login_required_json
+def update_profile():
+    data = get_json_object()
+    updates = {}
+
+    if "bio" in data:
+        if data["bio"] is not None and not isinstance(data["bio"], str):
+            return error("bio must be text", 400)
+        updates["bio"] = data["bio"]
+
+    if "interests" in data:
+        interests = data["interests"]
+        if not isinstance(interests, list) or not all(isinstance(i, str) for i in interests):
+            return error("interests must be a list of text", 400)
+        updates["interests"] = json.dumps(interests)
+
+    if not updates:
+        return error("Send bio and/or interests", 400)
+
+    with db() as conn:
+        conn.execute("UPDATE users SET " + ", ".join(f"{column} = ?" for column in updates) + " WHERE uid = ?",
+                     [*updates.values(), current_user.id])
+
+    return get_profile()

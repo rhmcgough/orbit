@@ -229,8 +229,10 @@ def auth_logout():
 
 # Adds the JSON API in backend/api.py (locations, reviews, bookmarks, events, RSVPs) under /api.
 from backend.api import api
+from backend.components.db import init_db
 app.register_blueprint(api)
 
 
 if __name__ == '__main__':
+    init_db()
     app.run(host=SERVER_IP, port=SERVER_PORT, debug=True)

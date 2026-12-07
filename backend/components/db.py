@@ -42,6 +42,7 @@ SCHEMA_STATEMENTS = [
         hours           TEXT,
         price_level     INTEGER CHECK (price_level BETWEEN 1 AND 4),
         accessibility   TEXT,
+        tips            TEXT,
         status          TEXT NOT NULL DEFAULT 'active',
         created_at      TEXT NOT NULL DEFAULT (datetime('now'))
     );
@@ -93,18 +94,28 @@ SCHEMA_STATEMENTS = [
         created_at      TEXT NOT NULL DEFAULT (datetime('now')),
         PRIMARY KEY (user_id, location_id)
     );
+    """,
+
+
+    """
+    CREATE TABLE IF NOT EXISTS reports (
+        id              TEXT PRIMARY KEY,
+        reporter_id     TEXT NOT NULL REFERENCES users(uid) ON DELETE CASCADE,
+        target_type     TEXT NOT NULL CHECK (target_type IN ('location', 'review', 'event')),
+        target_id       TEXT NOT NULL,
+        reason          TEXT NOT NULL,
+        status          TEXT NOT NULL DEFAULT 'open',
+        created_at      TEXT NOT NULL DEFAULT (datetime('now')),
+        UNIQUE (reporter_id, target_type, target_id)
+    );
     """
 ]
 
 
 
-# =====================================
-# get_connection()
-# 
-# A connection for backend/api.py
-# rows act like dicts, and foreign keys are on
-# SQLite turns them off for new connections, makes it so ON DELETE CASCADE works. 
-# =====================================
+
+# A connection for backend/api.py: rows act like dicts, and foreign keys are on
+# (SQLite turns them off for every new connection, which stops ON DELETE CASCADE working).
 def get_connection():
     conn = sqlite3.connect("orbit.db")
     conn.row_factory = sqlite3.Row
@@ -115,7 +126,7 @@ def get_connection():
 # =====================================
 # init_db()
 #
-# Initializs the database using the
+# Initialize the database using the
 # schema statements above.
 # =====================================
 def init_db():
@@ -124,6 +135,12 @@ def init_db():
         try:
             for i in SCHEMA_STATEMENTS:
                 conn.execute(i)
+
+            # Patch: databases made before the tips column existed get it added.
+            columns = [row[1] for row in conn.execute("PRAGMA table_info(locations)")]
+            if "tips" not in columns:
+                conn.execute("ALTER TABLE locations ADD COLUMN tips TEXT")
+
             conn.commit()
         finally:
             conn.close()
