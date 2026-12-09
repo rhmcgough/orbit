@@ -145,6 +145,6 @@ Users can select location cards to navigate to their corresponding map markers. 
 ## Contributors
 
 - [Joshua Larracas](https://github.com/jlarracas310)
-- [Monica Soliman](https://github.com/monica-ss1)
+- [Monica Fouad](https://github.com/monica-ss1)
 - [Gilbert Cervantes](https://github.com/GilbertD23)
 - [Ryan McGough](https://github.com/rhmcgough/)
